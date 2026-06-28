@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz — Dilemma Etico</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1a1a;
+    --muted: #6b6b6b;
+    --faint: #e8e6e0;
+    --page: #f7f5f0;
+    --card: #ffffff;
+    --blue: #1a4fa0;
+    --blue-light: #e8eef8;
+    --green: #1e6b3c;
+    --green-light: #e6f3ec;
+    --amber: #8a5a00;
+    --amber-light: #fdf3dc;
+    --red: #a02020;
+    --red-light: #faeaea;
+    --accent: #2a3d8f;
+    --correct: #1e6b3c;
+    --wrong: #a02020;
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--page);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    width: 100%;
+    background: var(--accent);
+    padding: 60px 24px 48px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -60px; left: -60px;
+    width: 260px; height: 260px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.04);
+  }
+  .hero::after {
+    content: '';
+    position: absolute;
+    bottom: -80px; right: -40px;
+    width: 320px; height: 320px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.04);
+  }
+  .hero-eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.55);
+    margin-bottom: 14px;
+  }
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(22px, 5vw, 38px);
+    font-weight: 700;
+    color: #fff;
+    line-height: 1.25;
+    max-width: 640px;
+    margin: 0 auto 16px;
+  }
+  .hero-sub {
+    font-size: 14px;
+    color: rgba(255,255,255,0.65);
+    max-width: 540px;
+    margin: 0 auto 28px;
+    line-height: 1.6;
+  }
+  .hero-meta {
+    display: inline-flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .hero-meta span {
+    font-size: 12px;
+    color: rgba(255,255,255,0.5);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .hero-meta span b { color: rgba(255,255,255,0.85); }
+
+  /* ── PROGRESS ── */
+  .progress-bar-wrap {
+    width: 100%;
+    max-width: 680px;
+    padding: 20px 24px 0;
+  }
+  .progress-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .progress-bar {
+    height: 4px;
+    background: var(--faint);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width .4s ease;
+  }
+
+  /* ── MAIN QUIZ AREA ── */
+  .quiz-wrap {
+    width: 100%;
+    max-width: 680px;
+    padding: 24px 24px 60px;
+  }
+
+  /* ── SCREEN STATES ── */
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* ── START SCREEN ── */
+  .start-card {
+    background: var(--card);
+    border: 1px solid var(--faint);
+    border-radius: var(--radius);
+    padding: 32px;
+    text-align: center;
+  }
+  .start-card .icon-wrap {
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    background: var(--blue-light);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 20px;
+    font-size: 28px;
+  }
+  .start-card h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    margin-bottom: 12px;
+  }
+  .start-card p {
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.65;
+    max-width: 420px;
+    margin: 0 auto 28px;
+  }
+  .rules {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+  .rule {
+    background: var(--page);
+    border-radius: 8px;
+    padding: 12px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+  .rule b { display: block; font-size: 18px; font-weight: 700; color: var(--ink); margin-bottom: 2px; }
+
+  /* ── QUESTION CARD ── */
+  .q-number {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .q-text {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(16px, 3vw, 21px);
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--ink);
+    margin-bottom: 8px;
+  }
+  .q-context {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.6;
+    margin-bottom: 24px;
+    padding: 12px 16px;
+    background: var(--page);
+    border-left: 3px solid var(--faint);
+    border-radius: 0 6px 6px 0;
+  }
+
+  /* ── OPTIONS ── */
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .opt-btn {
+    width: 100%;
+    background: var(--card);
+    border: 1.5px solid var(--faint);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color .15s, background .15s, transform .1s;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    font-family: 'Inter', sans-serif;
+  }
+  .opt-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: var(--blue-light);
+    transform: translateY(-1px);
+  }
+  .opt-btn:disabled { cursor: default; }
+  .opt-letter {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--page);
+    border: 1.5px solid var(--faint);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700;
+    flex-shrink: 0;
+    transition: background .15s, border-color .15s, color .15s;
+    color: var(--muted);
+  }
+  .opt-btn:hover:not(:disabled) .opt-letter {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .opt-main { flex: 1; }
+  .opt-title { font-size: 14px; font-weight: 500; color: var(--ink); line-height: 1.4; }
+  .opt-desc { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+
+  /* ── ANSWERED STATES ── */
+  .opt-btn.correct {
+    border-color: var(--correct);
+    background: var(--green-light);
+  }
+  .opt-btn.correct .opt-letter { background: var(--correct); border-color: var(--correct); color: #fff; }
+  .opt-btn.correct .opt-title { color: var(--correct); }
+
+  .opt-btn.wrong {
+    border-color: var(--wrong);
+    background: var(--red-light);
+  }
+  .opt-btn.wrong .opt-letter { background: var(--wrong); border-color: var(--wrong); color: #fff; }
+  .opt-btn.wrong .opt-title { color: var(--wrong); }
+
+  .opt-btn.reveal {
+    border-color: var(--correct);
+    background: var(--green-light);
+    opacity: 0.6;
+  }
+  .opt-btn.reveal .opt-letter { background: var(--correct); border-color: var(--correct); color: #fff; }
+
+  /* ── FEEDBACK BOX ── */
+  .feedback {
+    margin-top: 16px;
+    padding: 16px 18px;
+    border-radius: var(--radius);
+    display: none;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .feedback.show { display: block; }
+  .feedback.correct-fb { background: var(--green-light); border: 1px solid #b2d9c0; color: var(--green); }
+  .feedback.wrong-fb { background: var(--red-light); border: 1px solid #f0c0c0; color: var(--red); }
+  .feedback-title { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+  .feedback .norm-ref {
+    display: inline-block;
+    margin-top: 8px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 20px;
+    background: rgba(0,0,0,0.06);
+    color: inherit;
+  }
+
+  /* ── NEXT BUTTON ── */
+  .next-btn {
+    display: none;
+    margin-top: 20px;
+    padding: 13px 28px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 14px;
+    font-weight: 600;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    transition: opacity .15s, transform .1s;
+    width: 100%;
+  }
+  .next-btn:hover { opacity: .88; transform: translateY(-1px); }
+  .next-btn.show { display: block; }
+
+  /* ── RESULT SCREEN ── */
+  .result-card {
+    background: var(--card);
+    border: 1px solid var(--faint);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .result-header {
+    background: var(--accent);
+    padding: 36px 28px;
+    text-align: center;
+    color: #fff;
+  }
+  .result-header .score-ring {
+    width: 100px; height: 100px;
+    border-radius: 50%;
+    border: 4px solid rgba(255,255,255,0.3);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    margin: 0 auto 18px;
+  }
+  .score-num { font-size: 32px; font-weight: 700; line-height: 1; }
+  .score-den { font-size: 13px; color: rgba(255,255,255,0.6); }
+  .result-header h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px; margin-bottom: 6px;
+  }
+  .result-header p { font-size: 13px; color: rgba(255,255,255,0.65); }
+  .result-body { padding: 24px 28px; }
+  .result-breakdown { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
+  .breakdown-item {
+    display: flex; align-items: flex-start; gap: 14px;
+    padding: 14px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--faint);
+  }
+  .breakdown-item.ok { background: var(--green-light); border-color: #b2d9c0; }
+  .breakdown-item.ko { background: var(--red-light); border-color: #f0c0c0; }
+  .bi-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+  .bi-q { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 2px; }
+  .bi-a { font-size: 13px; font-weight: 500; color: var(--ink); }
+  .bi-note { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+
+  .verdict-box {
+    padding: 16px 18px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    font-size: 13px; line-height: 1.6;
+  }
+  .verdict-box.pass { background: var(--green-light); color: var(--green); border: 1px solid #b2d9c0; }
+  .verdict-box.fail { background: var(--amber-light); color: var(--amber); border: 1px solid #f0d88a; }
+  .verdict-box b { display: block; font-size: 15px; margin-bottom: 4px; }
+
+  .restart-btn {
+    width: 100%;
+    padding: 14px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 14px; font-weight: 600;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    transition: opacity .15s;
+  }
+  .restart-btn:hover { opacity: .88; }
+
+  .norm-banner {
+    width: 100%;
+    background: var(--ink);
+    color: rgba(255,255,255,0.6);
+    font-size: 11px;
+    text-align: center;
+    padding: 12px 24px;
+    letter-spacing: .04em;
+  }
+
+  /* Button base style to fix defaults */
+  button { font-family: 'Inter', sans-serif; }
+
+  @media (max-width: 520px) {
+    .rules { grid-template-columns: 1fr; }
+    .hero { padding: 40px 20px 36px; }
+    .quiz-wrap { padding: 18px 16px 48px; }
+    .result-body { padding: 18px 18px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-eyebrow">Formazione etica — Pubblica Amministrazione</div>
+  <h1>Dilemma etico: partecipare o non partecipare all'evento?</h1>
+  <p class="hero-sub">L'equilibrio tra lo sviluppo dei traffici istituzionali e la salvaguardia dell'integrità dell'ente. Metti alla prova le tue conoscenze.</p>
+  <div class="hero-meta">
+    <span><b>7</b>&nbsp;domande</span>
+    <span><b>D.P.R. 62/2013</b></span>
+    <span><b>L. 190/2012</b></span>
+  </div>
+</div>
+
+<!-- PROGRESS -->
+<div class="progress-bar-wrap" id="progressWrap" style="display:none;">
+  <div class="progress-top">
+    <span id="progressLabel">Domanda 1 di 7</span>
+    <span id="scoreLabel">0 corrette</span>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+</div>
+
+<!-- QUIZ AREA -->
+<div class="quiz-wrap">
+
+  <!-- START SCREEN -->
+  <div class="screen active" id="screenStart">
+    <div class="start-card">
+      <div class="icon-wrap">⚖️</div>
+      <h2>Sei pronto a scegliere?</h2>
+      <p>Sette scenari concreti tratti dalla normativa anticorruzione. Per ciascuno devi indicare l'opzione più corretta tra partecipare con ospitalità, non partecipare, o partecipare a spese dell'ente.</p>
+      <div class="rules">
+        <div class="rule"><b>7</b>Scenari da valutare</div>
+        <div class="rule"><b>3</b>Opzioni per scenario</div>
+        <div class="rule"><b>4/7</b>Soglia per superare</div>
+      </div>
+      <button class="next-btn show" onclick="startQuiz()" style="width:auto;padding:13px 40px;margin:0 auto;">Inizia il quiz</button>
+    </div>
+  </div>
+
+  <!-- QUESTION SCREEN -->
+  <div class="screen" id="screenQuestion">
+    <div class="q-number" id="qNumber">Domanda 1 di 7</div>
+    <div class="q-text" id="qText"></div>
+    <div class="q-context" id="qContext"></div>
+    <div class="options" id="optionsContainer"></div>
+    <div class="feedback" id="feedback">
+      <div class="feedback-title" id="feedbackTitle"></div>
+      <div id="feedbackBody"></div>
+      <span class="norm-ref" id="feedbackNorm"></span>
+    </div>
+    <button class="next-btn" id="nextBtn" onclick="nextQuestion()">Prossima domanda →</button>
+  </div>
+
+  <!-- RESULT SCREEN -->
+  <div class="screen" id="screenResult">
+    <div class="result-card">
+      <div class="result-header">
+        <div class="score-ring">
+          <span class="score-num" id="finalScore">0</span>
+          <span class="score-den" id="finalDen">/ 7</span>
+        </div>
+        <h2 id="resultTitle">Risultato</h2>
+        <p id="resultSub"></p>
+      </div>
+      <div class="result-body">
+        <div class="verdict-box" id="verdictBox">
+          <b id="verdictTitle"></b>
+          <span id="verdictText"></span>
+        </div>
+        <div class="result-breakdown" id="breakdown"></div>
+        <button class="restart-btn" onclick="restartQuiz()">Ricomincia il quiz</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- FOOTER NORM BANNER -->
+<div class="norm-banner">Rif. normativi: D.P.R. 62/2013 · L. 190/2012 · Codice penale artt. 318–319 · Piano Nazionale Anticorruzione ANAC</div>
+
+<script>
+const QUESTIONS = [
+  {
+    text: "Un funzionario è invitato a un convegno internazionale organizzato da un'azienda privata che ha un appalto attivo con l'ente. L'azienda offre vitto, alloggio e trasporto.",
+    context: "Scenario: il soggetto privato ha un interesse economico diretto nelle decisioni dell'ufficio del funzionario.",
+    correct: 2,
+    options: [
+      {
+        letter: "A", label: "Partecipare accettando l'ospitalità",
+        desc: "L'azienda copre tutte le spese.",
+        wrongFb: "L'ospitalità da un soggetto con appalto attivo configura un conflitto di interessi diretto. L'art. 4 D.P.R. 62/2013 vieta di accettare utilità da soggetti con interesse economico nelle decisioni dell'ufficio.",
+      },
+      {
+        letter: "B", label: "Non partecipare",
+        desc: "Rinunciare completamente all'evento.",
+        wrongFb: "Soluzione prudente, ma non necessariamente l'unica corretta in tutti i casi. Qui però è preferibile alla partecipazione con ospitalità del fornitore.",
+      },
+      {
+        letter: "C", label: "Partecipare con spese a carico dell'ente",
+        desc: "Richiedere autorizzazione e missione ufficiale.",
+        correctFb: "Opzione corretta. Partecipare con missione istituzionale elimina il conflitto di interessi. Il funzionario resta autonomo e l'ente ne approva formalmente la partecipazione.",
+      },
+    ],
+    norm: "Art. 4, co. 4 D.P.R. 62/2013",
+  },
+  {
+    text: "L'ente riceve un invito per una fiera di settore dove partecipano anche altri soggetti pubblici. Un'associazione di categoria privata (senza rapporti economici con l'ente) offre ospitalità collettiva a tutti gli invitati.",
+    context: "Scenario: il soggetto ospitante non ha interessi economici diretti nei confronti dell'ente.",
+    correct: 0,
+    options: [
+      {
+        letter: "A", label: "Partecipare accettando l'ospitalità",
+        desc: "L'associazione non ha rapporti economici con l'ente.",
+        correctFb: "Accettabile, a condizione che l'ospitalità sia di modico valore (soglia orientativa 150€) e non crei aspettative di favore. L'art. 4 co. 2 D.P.R. 62/2013 consente utilità d'uso nelle normali relazioni di cortesia.",
+      },
+      {
+        letter: "B", label: "Non partecipare",
+        desc: "Rinunciare per precauzione.",
+        wrongFb: "Non necessario in questo caso. L'assenza di legami economici riduce il rischio di conflitto di interessi. Il diniego sistematico può danneggiare la rappresentanza istituzionale.",
+      },
+      {
+        letter: "C", label: "Partecipare con spese a carico dell'ente",
+        desc: "Procedura formale di missione.",
+        wrongFb: "Soluzione corretta sul piano formale, ma non obbligatoria quando il soggetto ospitante non ha interessi economici con l'ente e l'ospitalità rientra nei limiti di modico valore.",
+      },
+    ],
+    norm: "Art. 4, co. 2 D.P.R. 62/2013",
+  },
+  {
+    text: "Un dirigente pubblico è invitato a un evento internazionale di alto profilo. Il viaggio all'estero ha un valore stimato di circa 2.500 euro. Il soggetto ospitante è un ente privato senza fini di lucro.",
+    context: "Scenario: il valore dell'ospitalità supera significativamente la soglia orientativa di 150€.",
+    correct: 1,
+    options: [
+      {
+        letter: "A", label: "Partecipare accettando l'ospitalità",
+        desc: "È un ente senza fini di lucro.",
+        wrongFb: "Il valore dell'ospitalità (2.500€) supera largamente la soglia di modico valore (150€ orientativi). Accettarla configura violazione dell'art. 4 D.P.R. 62/2013 indipendentemente dalla natura del soggetto ospitante.",
+      },
+      {
+        letter: "B", label: "Non partecipare",
+        desc: "Il valore è troppo elevato per essere accettato.",
+        correctFb: "Opzione più prudente. Se l'ente non può coprire le spese di missione e il valore supera la soglia consentita, la rinuncia tutela il dirigente da responsabilità disciplinare.",
+      },
+      {
+        letter: "C", label: "Partecipare con spese a carico dell'ente",
+        desc: "L'ente finanzia la missione internazionale.",
+        wrongFb: "Possibile se l'ente ha le risorse e approva formalmente la missione. In assenza di budget specifico, tuttavia, non è sempre praticabile. Se l'ente autorizza, questa opzione è corretta.",
+      },
+    ],
+    norm: "Art. 4, co. 5 D.P.R. 62/2013",
+  },
+  {
+    text: "Un funzionario è invitato a tenere una relazione in un convegno organizzato da un soggetto privato. Per partecipare come relatore, il soggetto privato rimborserebbe le spese di viaggio.",
+    context: "Scenario: la partecipazione è in qualità di relatore, non di semplice ospite.",
+    correct: 2,
+    options: [
+      {
+        letter: "A", label: "Partecipare accettando il rimborso spese",
+        desc: "Il rimborso è solo per le spese vive.",
+        wrongFb: "Anche i rimborsi spese rientrano nella nozione di 'utilità'. Il funzionario deve verificare se il soggetto privato ha interessi nell'ufficio e comunicare preventivamente al dirigente. In caso di conflitto, deve astenersi.",
+      },
+      {
+        letter: "B", label: "Non partecipare",
+        desc: "Rinunciare per evitare qualsiasi rischio.",
+        wrongFb: "Non è sempre necessario. La partecipazione come relatore può avere valore istituzionale. L'importante è che sia autorizzata e che l'ente sia consapevole.",
+      },
+      {
+        letter: "C", label: "Partecipare con autorizzazione dell'ente e spese a carico dell'ente",
+        desc: "Il dirigente approva la partecipazione in servizio.",
+        correctFb: "Opzione corretta. La partecipazione come relatore in servizio, con missione autorizzata e spese a carico dell'ente, elimina ogni conflitto di interessi e dà trasparenza all'attività istituzionale.",
+      },
+    ],
+    norm: "Art. 53 D.Lgs. 165/2001 — incarichi esterni",
+  },
+  {
+    text: "Un funzionario riceve un invito a partecipare a una cena di gala organizzata da una camera di commercio estera nell'ambito di una visita diplomatica. Non vi sono rapporti economici con l'ente.",
+    context: "Scenario: contesto diplomatico e di consuetudini internazionali.",
+    correct: 0,
+    options: [
+      {
+        letter: "A", label: "Partecipare accettando l'ospitalità",
+        desc: "Rientra nelle consuetudini internazionali.",
+        correctFb: "Consentito. L'art. 4 co. 2 D.P.R. 62/2013 ammette espressamente utilità nelle 'consuetudini internazionali'. La partecipazione a eventi diplomatici rientra in questa eccezione, purché non vi siano conflitti di interesse.",
+      },
+      {
+        letter: "B", label: "Non partecipare",
+        desc: "Evitare qualsiasi ospitalità privata.",
+        wrongFb: "Eccessivamente prudente in un contesto diplomatico. Le consuetudini internazionali sono espressamente riconosciute dal D.P.R. 62/2013 come eccezione al divieto generale.",
+      },
+      {
+        letter: "C", label: "Partecipare con spese a carico dell'ente",
+        desc: "Missione ufficiale per la cena diplomatica.",
+        wrongFb: "Non necessario in questo caso. La norma ammette espressamente le consuetudini internazionali come eccezione. Portare i costi all'ente per un evento diplomatico potrebbe essere persino meno appropriato.",
+      },
+    ],
+    norm: "Art. 4, co. 2 D.P.R. 62/2013 — consuetudini internazionali",
+  },
+  {
+    text: "Un funzionario riceve un invito personale (non istituzionale) a un evento organizzato da un soggetto privato. L'evento si svolge in orario di lavoro e riguarda temi connessi all'attività dell'ufficio.",
+    context: "Scenario: l'invito è personale, non istituzionale, in orario lavorativo.",
+    correct: 1,
+    options: [
+      {
+        letter: "A", label: "Partecipare accettando l'ospitalità",
+        desc: "L'invito è personale, non ha natura istituzionale.",
+        wrongFb: "Partecipare in orario di lavoro a un evento personale, anche tematico, richiede autorizzazione del superiore. L'assenza non autorizzata può configurare violazione dei doveri di servizio (art. 11 D.P.R. 62/2013).",
+      },
+      {
+        letter: "B", label: "Non partecipare",
+        desc: "Rinunciare: l'invito è personale, l'orario è lavorativo.",
+        correctFb: "Opzione corretta. Un invito personale in orario di lavoro, senza autorizzazione del dirigente, non può essere seguito senza incorrere in violazioni disciplinari. La corretta condotta è rinunciare o richiedere permesso.",
+      },
+      {
+        letter: "C", label: "Partecipare con spese a carico dell'ente",
+        desc: "Trasformare la partecipazione in missione istituzionale.",
+        wrongFb: "Possibile solo se il dirigente ritiene l'evento di interesse istituzionale e lo trasforma in missione ufficiale. Ma in tal caso non è più un invito 'personale': richiede una decisione del superiore, non del funzionario stesso.",
+      },
+    ],
+    norm: "Art. 11 D.P.R. 62/2013 — comportamento in servizio",
+  },
+  {
+    text: "L'ente è invitato istituzionalmente a partecipare a una tavola rotonda su temi di interesse pubblico. Il soggetto organizzatore è un'impresa privata che ha presentato nei mesi scorsi una domanda di autorizzazione all'ufficio del funzionario.",
+    context: "Scenario: il soggetto privato ha un procedimento amministrativo in corso presso l'ufficio del funzionario invitato.",
+    correct: 1,
+    options: [
+      {
+        letter: "A", label: "Partecipare accettando l'ospitalità",
+        desc: "L'invito è istituzionale, non personale.",
+        wrongFb: "Il fatto che vi sia un procedimento in corso rende il soggetto titolare di un interesse diretto nelle attività dell'ufficio. Accettare ospitalità in questa situazione viola l'art. 4 co. 4 D.P.R. 62/2013.",
+      },
+      {
+        letter: "B", label: "Non partecipare",
+        desc: "Il procedimento in corso crea un conflitto di interessi.",
+        correctFb: "Opzione corretta. La presenza di un procedimento amministrativo aperto rende il soggetto privato direttamente interessato alle attività dell'ufficio. L'art. 7 D.P.R. 62/2013 prevede l'obbligo di astensione in caso di conflitto di interessi.",
+      },
+      {
+        letter: "C", label: "Partecipare con spese a carico dell'ente",
+        desc: "Eliminare il conflitto con la missione istituzionale.",
+        wrongFb: "Anche partecipare a spese dell'ente non elimina il problema: il conflitto di interessi non riguarda il pagamento delle spese, ma il rapporto tra il funzionario e il soggetto che ha un procedimento aperto. L'astensione è più prudente.",
+      },
+    ],
+    norm: "Art. 7 D.P.R. 62/2013 — obbligo di astensione",
+  },
+];
+
+let current = 0;
+let score = 0;
+let answered = [];
+
+function startQuiz() {
+  document.getElementById('screenStart').classList.remove('active');
+  document.getElementById('progressWrap').style.display = 'block';
+  document.getElementById('screenQuestion').classList.add('active');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = QUESTIONS[current];
+  document.getElementById('qNumber').textContent = `Domanda ${current + 1} di ${QUESTIONS.length}`;
+  document.getElementById('qText').textContent = q.text;
+  document.getElementById('qContext').textContent = q.context;
+  document.getElementById('progressLabel').textContent = `Domanda ${current + 1} di ${QUESTIONS.length}`;
+  document.getElementById('scoreLabel').textContent = `${score} corrette`;
+  document.getElementById('progressFill').style.width = `${(current / QUESTIONS.length) * 100}%`;
+
+  const nextBtn = document.getElementById('nextBtn');
+  nextBtn.classList.remove('show');
+  nextBtn.textContent = current < QUESTIONS.length - 1 ? 'Prossima domanda →' : 'Vedi i risultati →';
+
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback';
+  fb.classList.remove('show');
+
+  const container = document.getElementById('optionsContainer');
+  container.innerHTML = '';
+
+  q.options.forEach((opt, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.innerHTML = `
+      <div class="opt-letter">${opt.letter}</div>
+      <div class="opt-main">
+        <div class="opt-title">${opt.label}</div>
+        <div class="opt-desc">${opt.desc}</div>
+      </div>`;
+    btn.onclick = () => selectOption(idx);
+    container.appendChild(btn);
+  });
+}
+
+function selectOption(idx) {
+  const q = QUESTIONS[current];
+  const isCorrect = idx === q.correct;
+  if (isCorrect) score++;
+  answered.push({ qIdx: current, chosen: idx, correct: isCorrect });
+
+  const btns = document.querySelectorAll('.opt-btn');
+  btns.forEach((b, i) => {
+    b.disabled = true;
+    if (i === idx && isCorrect) b.classList.add('correct');
+    else if (i === idx && !isCorrect) b.classList.add('wrong');
+    else if (i === q.correct) b.classList.add('reveal');
+  });
+
+  const fb = document.getElementById('feedback');
+  const fbTitle = document.getElementById('feedbackTitle');
+  const fbBody = document.getElementById('feedbackBody');
+  const fbNorm = document.getElementById('feedbackNorm');
+
+  if (isCorrect) {
+    fb.className = 'feedback correct-fb show';
+    fbTitle.textContent = '✓ Risposta corretta';
+    fbBody.textContent = q.options[idx].correctFb;
+  } else {
+    fb.className = 'feedback wrong-fb show';
+    fbTitle.textContent = '✗ Risposta non corretta';
+    fbBody.textContent = q.options[idx].wrongFb;
+  }
+  fbNorm.textContent = q.norm;
+
+  document.getElementById('scoreLabel').textContent = `${score} corrette`;
+  document.getElementById('nextBtn').classList.add('show');
+}
+
+function nextQuestion() {
+  current++;
+  if (current >= QUESTIONS.length) {
+    showResults();
+  } else {
+    renderQuestion();
+    window.scrollTo({ top: document.getElementById('progressWrap').offsetTop - 16, behavior: 'smooth' });
+  }
+}
+
+function showResults() {
+  document.getElementById('screenQuestion').classList.remove('active');
+  document.getElementById('screenResult').classList.add('active');
+  document.getElementById('progressFill').style.width = '100%';
+
+  const passed = score >= 4;
+  document.getElementById('finalScore').textContent = score;
+  document.getElementById('finalDen').textContent = `/ ${QUESTIONS.length}`;
+  document.getElementById('resultTitle').textContent = passed ? 'Quiz superato' : 'Quiz non superato';
+  document.getElementById('resultSub').textContent = `Hai risposto correttamente a ${score} domande su ${QUESTIONS.length}`;
+
+  const vBox = document.getElementById('verdictBox');
+  const vTitle = document.getElementById('verdictTitle');
+  const vText = document.getElementById('verdictText');
+
+  if (score === 7) {
+    vBox.className = 'verdict-box pass';
+    vTitle.textContent = 'Eccellente';
+    vText.textContent = 'Conoscenza approfondita della normativa anticorruzione. Sei in grado di valutare correttamente i dilemmi etici nella pubblica amministrazione.';
+  } else if (passed) {
+    vBox.className = 'verdict-box pass';
+    vTitle.textContent = 'Sufficiente';
+    vText.textContent = 'Buona conoscenza di base. Rivedi gli scenari dove hai sbagliato, in particolare i casi di conflitto di interessi e i limiti del valore dell\'ospitalità.';
+  } else {
+    vBox.className = 'verdict-box fail';
+    vTitle.textContent = 'Da approfondire';
+    vText.textContent = 'Ti consigliamo di rivedere il D.P.R. 62/2013, in particolare gli artt. 4 (regali e utilità) e 7 (astensione per conflitto di interessi), e la L. 190/2012.';
+  }
+
+  const breakdown = document.getElementById('breakdown');
+  breakdown.innerHTML = '';
+  answered.forEach(a => {
+    const q = QUESTIONS[a.qIdx];
+    const div = document.createElement('div');
+    div.className = `breakdown-item ${a.correct ? 'ok' : 'ko'}`;
+    const chosenLabel = q.options[a.chosen].label;
+    const correctLabel = q.options[q.correct].label;
+    div.innerHTML = `
+      <div class="bi-icon">${a.correct ? '✓' : '✗'}</div>
+      <div>
+        <div class="bi-q">Domanda ${a.qIdx + 1}</div>
+        <div class="bi-a">${a.correct ? chosenLabel : `Scelta: ${chosenLabel}`}</div>
+        ${!a.correct ? `<div class="bi-note">Risposta corretta: ${correctLabel}</div>` : ''}
+      </div>`;
+    breakdown.appendChild(div);
+  });
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function restartQuiz() {
+  current = 0;
+  score = 0;
+  answered = [];
+  document.getElementById('screenResult').classList.remove('active');
+  document.getElementById('screenQuestion').classList.remove('active');
+  document.getElementById('screenStart').classList.add('active');
+  document.getElementById('progressWrap').style.display = 'none';
+  document.getElementById('progressFill').style.width = '0%';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
